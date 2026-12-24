@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Target Uninstaller</string>
+    <string name="setup_title">Target Uninstaller</string>
+    <string name="setup_body">Tap the app icon and a target pill floats on screen. Drag it onto a home-screen app icon and release — Android will ask to uninstall that app.\n\nTwo permissions make this work:</string>
+    <string name="grant_overlay">1. Allow display over other apps</string>
+    <string name="grant_accessibility">2. Enable Target Uninstaller accessibility</string>
+    <string name="status_overlay_on">Overlay: allowed ✓</string>
+    <string name="status_overlay_off">Overlay: not allowed yet</string>
+    <string name="status_accessibility_on">Accessibility: enabled ✓</string>
+    <string name="status_accessibility_off">Accessibility: not enabled yet</string>
+    <string name="start_pill">Start target pill</string>
+    <string name="how_to">Drag pill onto an icon = uninstall it\nTap pill = pick from list\nLong-press pill, or drop it on ✕ = dismiss</string>
+    <string name="picker_title">Pick an app to uninstall</string>
+    <string name="notification_title">Target pill active</string>
+    <string name="notification_text">Drag it onto an app icon. Tap here to stop.</string>
+    <string name="accessibility_service_label">Target Uninstaller</string>
+    <string name="accessibility_description">Reads home-screen icon labels only, and only at the point where you drop the target pill, to identify which app you want to uninstall. It does not read messages, passwords, or other app content, and nothing leaves your phone.</string>
+</resources>
