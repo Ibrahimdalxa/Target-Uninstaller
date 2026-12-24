@@ -88,5 +88,7 @@
             android:textColor="@color/text_muted"
             android:textSize="15sp" />
 
+        <include layout="@layout/footer_credit" />
+
     </LinearLayout>
 </ScrollView>

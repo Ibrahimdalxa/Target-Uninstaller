@@ -6,4 +6,5 @@
     <color name="text_primary">#E6EDF3</color>
     <color name="text_muted">#9AA7B4</color>
     <color name="accent">#E53935</color>
+    <color name="link">#58A6FF</color>
 </resources>

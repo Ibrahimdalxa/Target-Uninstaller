@@ -24,6 +24,7 @@ class AppPickerActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_app_picker)
+        CreditFooter.bind(this)
         adapter = AppAdapter()
         val grid = findViewById<GridView>(R.id.appGrid)
         grid.adapter = adapter

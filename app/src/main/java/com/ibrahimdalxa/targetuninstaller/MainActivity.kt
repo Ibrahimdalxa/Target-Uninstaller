@@ -46,6 +46,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         setContentView(R.layout.activity_main)
+        CreditFooter.bind(this)
         overlayStatus = findViewById(R.id.overlayStatus)
         accessibilityStatus = findViewById(R.id.accessibilityStatus)
         startButton = findViewById(R.id.startButton)
