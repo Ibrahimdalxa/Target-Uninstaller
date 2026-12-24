@@ -1,0 +1,93 @@
+name: Build & Release Signed APK
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:   # manual test run: debug APK artifact, no release, no secrets needed
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Check project structure
+        run: |
+          test -f app/build.gradle.kts || { echo "::error::app/build.gradle.kts missing"; exit 1; }
+          if grep -Eq '^[[:space:]]*signingConfig[[:space:]]*=' app/build.gradle.kts; then
+            echo "::error::app/build.gradle.kts assigns a signingConfig. Remove it; signing is done by apksigner in this workflow."
+            exit 1
+          fi
+
+      - name: Build debug APK (manual test runs)
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          gradle assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk Target-Uninstaller-debug.apk
+          sha256sum Target-Uninstaller-debug.apk
+
+      - name: Upload test artifact (manual runs only)
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Target-Uninstaller-debug
+          path: Target-Uninstaller-debug.apk
+
+      - name: Build release APK (unsigned, tag runs)
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: gradle assembleRelease --no-daemon
+
+      # No signing secrets: a fresh throwaway key is generated in the runner
+      # for each release and discarded. Every release therefore has a
+      # different signature, so updating requires uninstalling the old
+      # version first.
+      - name: Sign APK (tag runs, CI-generated key)
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          UNSIGNED_APK=$(find app/build/outputs/apk/release -name '*-unsigned.apk' | head -n 1)
+          if [ -z "$UNSIGNED_APK" ]; then
+            UNSIGNED_APK=$(find app/build/outputs/apk/release -name '*.apk' | head -n 1)
+          fi
+          test -n "$UNSIGNED_APK" || { echo "::error::No APK produced by assembleRelease"; exit 1; }
+          echo "Signing: $UNSIGNED_APK"
+          keytool -genkeypair -v \
+            -keystore release.jks \
+            -alias target-uninstaller \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass target-uninstaller-ci -keypass target-uninstaller-ci \
+            -dname "CN=Target Uninstaller, O=Ibrahimdalxa, C=BD"
+          BUILD_TOOLS=$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)
+          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/zipalign" -p -f 4 "$UNSIGNED_APK" aligned.apk
+          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" sign \
+            --ks release.jks \
+            --ks-key-alias target-uninstaller \
+            --ks-pass "pass:target-uninstaller-ci" \
+            --key-pass "pass:target-uninstaller-ci" \
+            --out "Target-Uninstaller.apk" \
+            aligned.apk
+          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" verify --verbose --print-certs "Target-Uninstaller.apk"
+          sha256sum "Target-Uninstaller.apk"
+          rm -f release.jks aligned.apk
+
+      - name: Create GitHub Release & Upload APK
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: Target-Uninstaller.apk
+          generate_release_notes: true
